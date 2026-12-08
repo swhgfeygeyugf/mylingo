@@ -1,10 +1,12 @@
 "use client";
 
 import React from "react";
-import { LANGUAGES, type LanguageId } from "../data/mylingoData";
+import type { LanguageId, LanguageRow } from "../data/mylingoData";
 import { CountryFlag } from "./Illustrations";
 
 interface LanguageScreenProps {
+  languages: LanguageRow[];
+  loading: boolean;
   selectedLanguage: LanguageId;
   onSelectLanguage: (id: LanguageId) => void;
   onBack: () => void;
@@ -12,12 +14,15 @@ interface LanguageScreenProps {
 }
 
 export function LanguageScreen({
+  languages,
+  loading,
   selectedLanguage,
   onSelectLanguage,
   onBack,
   onContinue,
 }: LanguageScreenProps) {
-  const selectedIndex = LANGUAGES.findIndex((l) => l.id === selectedLanguage);
+  const foundIndex = languages.findIndex((l) => l.id === selectedLanguage);
+  const selectedIndex = foundIndex >= 0 ? foundIndex : 0;
 
   return (
     <div className="flex flex-col h-full bg-[#18181A] text-white px-5 pt-4 pb-7 relative overflow-hidden select-none">
@@ -35,7 +40,7 @@ export function LanguageScreen({
           </svg>
         </button>
         <span className="text-[11px] font-semibold uppercase tracking-widest text-white/45">
-          Step 1 of 2
+          Supabase • Languages
         </span>
       </div>
 
@@ -73,43 +78,53 @@ export function LanguageScreen({
           })}
         </div>
 
-        <div className="flex flex-col gap-3">
-          {LANGUAGES.map((lang, index) => {
-            const offset = index - selectedIndex;
-            const isSelected = lang.id === selectedLanguage;
-            const rotateDeg = offset * -6.5;
-            const translateX = Math.abs(offset) * -10 + (isSelected ? 10 : 0);
-            const opacity = Math.abs(offset) >= 2 ? 0.55 : Math.abs(offset) === 1 ? 0.92 : 1;
-            const scale = isSelected ? 1.03 : Math.abs(offset) === 1 ? 0.97 : 0.9;
+        {loading && languages.length === 0 ? (
+          <div className="rounded-2xl bg-[#222226] border border-white/10 p-4 text-center text-xs text-white/60">
+            Loading languages from Supabase...
+          </div>
+        ) : languages.length === 0 ? (
+          <div className="rounded-2xl bg-[#222226] border border-white/10 p-4 text-center text-xs text-white/60">
+            No languages found in Supabase table <code className="text-white">languages</code>.
+          </div>
+        ) : (
+          <div className="flex flex-col gap-3">
+            {languages.map((lang, index) => {
+              const offset = index - selectedIndex;
+              const isSelected = lang.id === selectedLanguage;
+              const rotateDeg = offset * -6.5;
+              const translateX = Math.abs(offset) * -10 + (isSelected ? 10 : 0);
+              const opacity = Math.abs(offset) >= 2 ? 0.55 : Math.abs(offset) === 1 ? 0.92 : 1;
+              const scale = isSelected ? 1.03 : Math.abs(offset) === 1 ? 0.97 : 0.9;
 
-            return (
-              <button
-                key={lang.id}
-                type="button"
-                onClick={() => onSelectLanguage(lang.id)}
-                style={{
-                  background: lang.gradient,
-                  color: lang.textColor,
-                  transform: `translateX(${translateX}px) rotate(${rotateDeg}deg) scale(${scale})`,
-                  opacity,
-                }}
-                className={`w-full h-[52px] rounded-full px-5 flex items-center justify-between transition-all duration-300 ease-out cursor-pointer ${
-                  isSelected
-                    ? "shadow-[0_12px_28px_-8px_rgba(245,199,79,0.5)] ring-2 ring-white/80"
-                    : "hover:opacity-100 hover:scale-[0.99]"
-                }`}
-              >
-                <div className="flex items-center gap-2.5">
-                  <span className="font-bold text-[15px] tracking-tight">{lang.name}</span>
-                  <span className="text-[11px] font-medium opacity-70">{lang.nativeName}</span>
-                </div>
-                <div className="w-8 h-8 rounded-full flex items-center justify-center bg-black/10 shrink-0">
-                  <CountryFlag id={lang.id} className="w-7 h-7" />
-                </div>
-              </button>
-            );
-          })}
-        </div>
+              return (
+                <button
+                  key={lang.id}
+                  type="button"
+                  onClick={() => onSelectLanguage(lang.id)}
+                  style={{
+                    background: lang.gradient,
+                    color: lang.text_color,
+                    transform: `translateX(${translateX}px) rotate(${rotateDeg}deg) scale(${scale})`,
+                    opacity,
+                  }}
+                  className={`w-full h-[52px] rounded-full px-5 flex items-center justify-between transition-all duration-300 ease-out cursor-pointer ${
+                    isSelected
+                      ? "shadow-[0_12px_28px_-8px_rgba(245,199,79,0.5)] ring-2 ring-white/80"
+                      : "hover:opacity-100 hover:scale-[0.99]"
+                  }`}
+                >
+                  <div className="flex items-center gap-2.5">
+                    <span className="font-bold text-[15px] tracking-tight">{lang.name}</span>
+                    <span className="text-[11px] font-medium opacity-70">{lang.native_name}</span>
+                  </div>
+                  <div className="w-8 h-8 rounded-full flex items-center justify-center bg-black/10 shrink-0">
+                    <CountryFlag id={lang.id} className="w-7 h-7" />
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        )}
       </div>
 
       {/* Bottom Continue CTA */}

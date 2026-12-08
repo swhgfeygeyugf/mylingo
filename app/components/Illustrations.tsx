@@ -1,7 +1,6 @@
 import React from "react";
-import type { LanguageId, LessonCardData } from "../data/mylingoData";
 
-export function CountryFlag({ id, className = "w-7 h-7" }: { id: LanguageId; className?: string }) {
+export function CountryFlag({ id, className = "w-7 h-7" }: { id: string; className?: string }) {
   switch (id) {
     case "french":
       return (
@@ -85,10 +84,18 @@ export function CountryFlag({ id, className = "w-7 h-7" }: { id: LanguageId; cla
           <circle cx="18" cy="18" r="17" fill="none" stroke="rgba(255,255,255,0.45)" strokeWidth="1.5" />
         </svg>
       );
+    default:
+      return (
+        <svg viewBox="0 0 36 36" className={className} aria-hidden="true">
+          <circle cx="18" cy="18" r="16.5" fill="#2A2A2F" stroke="rgba(255,255,255,0.45)" strokeWidth="1.5" />
+          <ellipse cx="18" cy="18" rx="7" ry="16.5" fill="none" stroke="rgba(255,255,255,0.45)" strokeWidth="1.3" />
+          <line x1="2" y1="18" x2="34" y2="18" stroke="rgba(255,255,255,0.45)" strokeWidth="1.3" />
+        </svg>
+      );
   }
 }
 
-export function LessonLineArt({ id }: { id: LessonCardData["id"] }) {
+export function LessonLineArt({ id }: { id: string }) {
   switch (id) {
     case "hello":
       return (
@@ -172,6 +179,15 @@ export function LessonLineArt({ id }: { id: LessonCardData["id"] }) {
           <polygon points="58,70 61,76 67,77 62,81 63,87 58,84 53,87 54,81 49,77 55,76" strokeWidth="1.3" />
           {/* Bottom feet */}
           <path d="M36 92 V97 M84 92 V97" strokeWidth="2.2" />
+        </svg>
+      );
+    default:
+      return (
+        <svg viewBox="0 0 120 120" className="w-full h-full" fill="none" stroke="#18181A" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+          <rect x="26" y="22" width="68" height="76" rx="10" fill="#FFFFFF" />
+          <path d="M40 42 H80 M40 56 H76 M40 70 H64" />
+          <circle cx="84" cy="80" r="10" fill="#FFFFFF" />
+          <path d="M80 80 L83 83 L89 77" />
         </svg>
       );
   }

@@ -2,16 +2,21 @@
 
 import React, { useState } from "react";
 import {
-  CHART_SERIES,
-  LANGUAGES,
+  CHART_META,
   type ChartTab,
   type LanguageId,
+  type LanguageRow,
+  type PerformancePointRow,
   type ScreenId,
 } from "../data/mylingoData";
 import { CountryFlag } from "./Illustrations";
 import { BottomNav } from "./BottomNav";
 
 interface StatsScreenProps {
+  userEmail: string;
+  languages: LanguageRow[];
+  wordsCount: number;
+  performancePoints: PerformancePointRow[];
   selectedLanguage: LanguageId;
   gems: number;
   streak: number;
@@ -19,6 +24,10 @@ interface StatsScreenProps {
 }
 
 export function StatsScreen({
+  userEmail,
+  languages,
+  wordsCount,
+  performancePoints,
   selectedLanguage,
   gems,
   streak,
@@ -27,16 +36,19 @@ export function StatsScreen({
   const [activeTab, setActiveTab] = useState<ChartTab>("theory");
   const [showNotif, setShowNotif] = useState(false);
 
-  const series = CHART_SERIES[activeTab];
-  const currentLang = LANGUAGES.find((l) => l.id === selectedLanguage) ?? LANGUAGES[2];
+  const meta = CHART_META[activeTab];
+  const points = performancePoints.filter((pt) => pt.tab === activeTab);
+  const currentLang = languages.find((l) => l.id === selectedLanguage);
 
-  // Convert points into smooth SVG coordinates
   const width = 280;
   const height = 118;
   const padX = 14;
   const padY = 14;
-  const coords = series.points.map((pt, idx) => {
-    const x = padX + (idx / (series.points.length - 1)) * (width - padX * 2);
+  const coords = points.map((pt, idx) => {
+    const x =
+      points.length > 1
+        ? padX + (idx / (points.length - 1)) * (width - padX * 2)
+        : width / 2;
     const y = height - padY - ((pt.value - 20) / 85) * (height - padY * 2);
     return { x, y, ...pt };
   });
@@ -44,11 +56,16 @@ export function StatsScreen({
   const linePath = coords
     .map((c, idx) => (idx === 0 ? `M ${c.x} ${c.y}` : `L ${c.x} ${c.y}`))
     .join(" ");
-  const areaPath = `${linePath} L ${coords[coords.length - 1].x} ${height} L ${coords[0].x} ${height} Z`;
+  const areaPath =
+    coords.length > 0
+      ? `${linePath} L ${coords[coords.length - 1].x} ${height} L ${coords[0].x} ${height} Z`
+      : "";
+
+  const displayScore = activeTab === "lexicon" ? `${wordsCount} words` : meta.score;
 
   return (
     <div className="flex flex-col h-full bg-[#18181A] text-white relative overflow-hidden select-none">
-      {/* Header matching bottom-right reference card */}
+      {/* Header */}
       <header className="px-5 pt-4 pb-2 flex items-center justify-between shrink-0">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-full bg-[#E8C49B] flex items-center justify-center overflow-hidden ring-2 ring-white/15 shrink-0">
@@ -59,8 +76,10 @@ export function StatsScreen({
             </svg>
           </div>
           <div>
-            <p className="text-[13.5px] font-semibold tracking-tight text-white">Hanna Parker</p>
-            <p className="text-[11px] text-white/50">hanna@mylingo.ai</p>
+            <p className="text-[13.5px] font-semibold tracking-tight text-white max-w-[155px] truncate">
+              {userEmail}
+            </p>
+            <p className="text-[11px] text-white/50">Supabase synced</p>
           </div>
         </div>
 
@@ -93,7 +112,7 @@ export function StatsScreen({
             <div className="absolute right-0 top-11 w-52 rounded-2xl bg-[#26262A] border border-white/10 p-3 text-[11.5px] shadow-xl z-40">
               <p className="font-bold text-white">Daily Goal Ready 🔥</p>
               <p className="mt-1 text-white/65">
-                Keep your {streak}-day {currentLang.name} streak alive with one quick session!
+                Keep your {streak}-day {currentLang?.name ?? selectedLanguage} streak alive!
               </p>
             </div>
           )}
@@ -104,7 +123,7 @@ export function StatsScreen({
       <div className="px-5 pt-2 pb-3">
         <h1 className="text-[23px] font-bold tracking-tight text-white">Performance Chart</h1>
         <p className="text-[11.5px] text-white/55 mt-0.5">
-          Track your results and see your progress grow.
+          Track your results from Supabase.
         </p>
       </div>
 
@@ -114,7 +133,7 @@ export function StatsScreen({
           {/* Segmented Pill Tabs: Theory / Practice / Lexicon */}
           <div className="flex items-center justify-between gap-1.5 bg-white/20 p-1 rounded-full">
             {(["theory", "practice", "lexicon"] as ChartTab[]).map((tabKey) => {
-              const tabInfo = CHART_SERIES[tabKey];
+              const tabInfo = CHART_META[tabKey];
               const isSelected = activeTab === tabKey;
               return (
                 <button
@@ -140,64 +159,71 @@ export function StatsScreen({
           {/* Metric Header */}
           <div className="mt-3.5 px-1 flex items-end justify-between">
             <div>
-              <p className="text-[11px] font-medium text-white/75">{series.summary}</p>
+              <p className="text-[11px] font-medium text-white/75">{meta.summary}</p>
               <p className="text-[26px] font-extrabold leading-tight tracking-tight mt-0.5">
-                {series.score}
+                {displayScore}
               </p>
             </div>
             <span className="text-[11px] font-bold bg-white/20 px-2.5 py-1 rounded-full">
-              {series.delta}
+              {meta.delta}
             </span>
           </div>
 
           {/* Chart SVG */}
           <div className="mt-2 rounded-2xl bg-[#18181A]/20 p-2">
-            <svg viewBox={`0 0 ${width} ${height}`} className="w-full h-[112px] overflow-visible">
-              <defs>
-                <linearGradient id="chartAreaGrad" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.45" />
-                  <stop offset="100%" stopColor="#FFFFFF" stopOpacity="0.02" />
-                </linearGradient>
-              </defs>
-              {/* Subtle horizontal grid */}
-              {[30, 62, 94].map((gy) => (
-                <line
-                  key={gy}
-                  x1={padX}
-                  y1={gy}
-                  x2={width - padX}
-                  y2={gy}
-                  stroke="rgba(255,255,255,0.14)"
-                  strokeDasharray="3 4"
-                />
-              ))}
-              <path d={areaPath} fill="url(#chartAreaGrad)" />
-              <path
-                d={linePath}
-                fill="none"
-                stroke="#FFFFFF"
-                strokeWidth="2.8"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-              {coords.map((pt, i) => (
-                <g key={pt.day}>
-                  <circle
-                    cx={pt.x}
-                    cy={pt.y}
-                    r={i === coords.length - 1 ? 5 : 3.2}
-                    fill={i === coords.length - 1 ? "#F5C74F" : "#FFFFFF"}
-                    stroke="#6B68E8"
-                    strokeWidth="1.5"
+            {coords.length === 0 ? (
+              <div className="h-[112px] flex items-center justify-center text-xs text-white/70">
+                No chart points in Supabase
+              </div>
+            ) : (
+              <>
+                <svg viewBox={`0 0 ${width} ${height}`} className="w-full h-[112px] overflow-visible">
+                  <defs>
+                    <linearGradient id="chartAreaGrad" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.45" />
+                      <stop offset="100%" stopColor="#FFFFFF" stopOpacity="0.02" />
+                    </linearGradient>
+                  </defs>
+                  {[30, 62, 94].map((gy) => (
+                    <line
+                      key={gy}
+                      x1={padX}
+                      y1={gy}
+                      x2={width - padX}
+                      y2={gy}
+                      stroke="rgba(255,255,255,0.14)"
+                      strokeDasharray="3 4"
+                    />
+                  ))}
+                  <path d={areaPath} fill="url(#chartAreaGrad)" />
+                  <path
+                    d={linePath}
+                    fill="none"
+                    stroke="#FFFFFF"
+                    strokeWidth="2.8"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
                   />
-                </g>
-              ))}
-            </svg>
-            <div className="flex items-center justify-between px-2 pt-1 text-[10px] font-semibold text-white/75">
-              {series.points.map((p) => (
-                <span key={p.day}>{p.day}</span>
-              ))}
-            </div>
+                  {coords.map((pt, i) => (
+                    <g key={pt.day}>
+                      <circle
+                        cx={pt.x}
+                        cy={pt.y}
+                        r={i === coords.length - 1 ? 5 : 3.2}
+                        fill={i === coords.length - 1 ? "#F5C74F" : "#FFFFFF"}
+                        stroke="#6B68E8"
+                        strokeWidth="1.5"
+                      />
+                    </g>
+                  ))}
+                </svg>
+                <div className="flex items-center justify-between px-2 pt-1 text-[10px] font-semibold text-white/75">
+                  {points.map((p) => (
+                    <span key={p.day}>{p.day}</span>
+                  ))}
+                </div>
+              </>
+            )}
           </div>
         </div>
 
@@ -208,9 +234,9 @@ export function StatsScreen({
               <span className="text-[11px] font-medium text-white/55">Active Course</span>
               <CountryFlag id={selectedLanguage} className="w-4 h-4" />
             </div>
-            <p className="mt-1.5 text-sm font-bold">{currentLang.name}</p>
+            <p className="mt-1.5 text-sm font-bold">{currentLang?.name ?? selectedLanguage}</p>
             <p className="text-[11px] text-[#D5EE8C] font-semibold mt-0.5">
-              {currentLang.greeting}
+              {currentLang?.greeting ?? ""}
             </p>
           </div>
           <div className="rounded-[20px] bg-[#222226] border border-white/[0.06] p-3">
